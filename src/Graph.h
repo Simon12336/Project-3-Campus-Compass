@@ -1,6 +1,11 @@
 #include<vector>
 #include<string>
 #include<unordered_map>
+#include<unordered_set>
+#include<queue>
+#include <limits>
+#include <functional>
+
 using namespace std;
 
 class Edge {
@@ -17,11 +22,14 @@ private:
 
 
 public:
+    bool hasLocation(int id);
     bool addLocation(int id, string& name);
     bool addEdge(int id_1, int id_2, int time);
     bool toggleEdge(int id_1, int id_2);
     string checkEdgeStatus(int id_1,int id_2);
     bool isConnected(int id_1, int id_2);
+    unordered_map<int,int>shortestDistances(int start);
+
 
 
 

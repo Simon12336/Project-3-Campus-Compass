@@ -84,3 +84,113 @@ string Graph::checkEdgeStatus(int id_1, int id_2)
     }
     return "DNE";
 }
+
+bool Graph::isConnected(int id_1, int id_2)
+{
+    queue<int> location_to_check;
+    unordered_set<int> visited_location;
+
+    if (locationNames.find(id_1)!=locationNames.end() && locationNames.find(id_2)!=locationNames.end())
+
+    {
+        if (id_1==id_2)
+        {
+            return true;
+        }
+
+        location_to_check.push(id_1);
+        visited_location.insert(id_1);
+        while (!location_to_check.empty()) //While locations to check are not empty
+        {
+            //parse through the adjacent edges of id_1
+            //push them into visited locations
+            int current=location_to_check.front();
+            location_to_check.pop();
+
+                for (const Edge& edge: adjacent.at(current))
+                {
+                    if (edge.isOpen)
+                    {
+                        if (edge.to==id_2)
+                        {
+                            return true;
+
+                        }
+                        if (visited_location.find(edge.to)==visited_location.end())
+                        {
+                            visited_location.insert(edge.to);
+                            location_to_check.push(edge.to);
+                        }
+                    }
+
+                }
+
+
+        }
+
+    }
+    return false;
+}
+
+
+
+bool Graph::hasLocation(int id) {
+    if (locationNames.find(id)==locationNames.end())
+    {
+        return false;
+    }
+    return true;
+}
+unordered_map<int, int> Graph::shortestDistances(int start)
+{
+    unordered_map<int,int> distances;
+
+    if (adjacent.find(start)== adjacent.end())
+    {
+        return distances;
+    }
+    const auto infinity = numeric_limits<int>::max();
+    for (const auto& location:adjacent)
+    {
+        distances[location.first]=infinity;
+
+    }
+    distances[start]=0;
+    priority_queue<pair<int,int>,vector<pair<int,int>>,greater<pair<int,int>>> pq;//first pair initializw info, vector is for storing info, and greater is to find pritority
+    pq.push({0,start});
+
+    while (!pq.empty())
+    {
+        auto current =pq.top();
+        pq.pop();
+
+        int current_distance= current.first;
+        int current_location= current.second;
+        if (current_distance> distances[current_location])
+        {
+            continue;
+        }
+
+        for (const Edge& edge: adjacent[current_location])
+        {
+            if (!edge.isOpen) {
+                continue;
+            }
+
+            int new_distance = current_distance+edge.time;
+
+            if (new_distance < distances[edge.to])
+            {
+                distances[edge.to]=new_distance;
+                pq.push({new_distance,edge.to});
+            }
+
+        }
+
+
+
+    }
+    return distances;
+
+}
+
