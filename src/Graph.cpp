@@ -141,13 +141,15 @@ bool Graph::hasLocation(int id) {
     }
     return true;
 }
-unordered_map<int, int> Graph::shortestDistances(int start)
+ShortestPathResult Graph::shortestDistances(int start)
 {
-    unordered_map<int,int> distances;
+    ShortestPathResult result;
+    auto& distances = result.distances;
+    auto& previous = result.previous;
 
     if (adjacent.find(start)== adjacent.end())
     {
-        return distances;
+        return result;
     }
     const auto infinity = numeric_limits<int>::max();
     for (const auto& location:adjacent)
@@ -182,6 +184,7 @@ unordered_map<int, int> Graph::shortestDistances(int start)
             if (new_distance < distances[edge.to])
             {
                 distances[edge.to]=new_distance;
+                previous[edge.to]=current_location;
                 pq.push({new_distance,edge.to});
             }
 
@@ -190,7 +193,82 @@ unordered_map<int, int> Graph::shortestDistances(int start)
 
 
     }
-    return distances;
+    return result;
+
+}
+
+vector<int> Graph::reconstructPath(const ShortestPathResult &paths, int start, int destination)
+{
+    vector<int> path;
+    auto distance=paths.distances.find(destination);
+    if (distance==paths.distances.end()|| distance->second==numeric_limits<int>::max())
+    {
+        return path;
+    }
+
+int current=destination;
+    while (current!=start)  //Transversing the previous distances backwards
+    {
+        path.push_back(current);
+        auto previous=paths.previous.find(current);
+
+        if (previous==paths.previous.end()) {
+            return {};
+        }
+        current= previous->second;
+
+
+
+
+    }
+    path.push_back(start);
+    reverse(path.begin(), path.end());
+    return path;
+}
+
+int Graph::minimumSpanningTree(const unordered_set<int> &vertices)
+{
+    if (vertices.empty())
+    {
+        return 0;
+    }
+
+    int start = *vertices.begin();
+
+    priority_queue<pair<int,int>,vector<pair<int,int>>,greater<pair<int,int>>> pq;
+
+    unordered_set<int> visited;
+    int total_cost=0;
+    pq.push({0,start});
+
+
+    while (!pq.empty())
+    {
+        auto current =pq.top();
+        pq.pop();
+        int edgeweight= current.first;
+        int currentlocation=current.second;
+
+        if (visited.find(currentlocation) != visited.end())
+        {
+            continue;
+        }
+        visited.insert(currentlocation);
+        total_cost+=edgeweight;
+        for (const Edge& edge: adjacent[currentlocation])
+        {
+            if (vertices.find(edge.to)==vertices.end())
+            {
+                continue;
+            }
+            if (visited.find(edge.to)==visited.end()) //avoids pushing into the queue if already visited
+            {
+                pq.push({edge.time,edge.to});
+            }
+        }
+    }
+    return total_cost;
+
 
 }
 

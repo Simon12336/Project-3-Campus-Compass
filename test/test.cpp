@@ -18,6 +18,7 @@ bool createCSVFiles()
 edges<<"LocationID_1,LocationID_2,Name_1,Name_2,Time\n";
   edges<<"1,2,HumeHall,GrahamHall,12\n";
   edges<<"2,3,GrahamHall,Marston,23\n";
+  edges<<"3,4,Marston, LibWest,15\n";
 
   edges.close();
 
@@ -31,6 +32,7 @@ edges<<"LocationID_1,LocationID_2,Name_1,Name_2,Time\n";
   classes<<"ClassCode,LocationID,Start Time,End Time\n";
   classes<<"COP3530,4,10:40,11:30\n";
   classes<<"CDA3101,2,11:30,1:40\n";
+  classes<<"MAC6969, 3,13:00,14:00\n";
 
   classes.close();
 
@@ -41,21 +43,46 @@ return true;
 }
 
 
-TEST_CASE("Insert Student", "[insert]") {
+TEST_CASE("Test 1- Invalid Inputs","[CampusCompass]") {
+  CampusCompass compass;
+//Invalid student name: name contains a number
+ REQUIRE_FALSE(compass.ParseCommand("insert \"Sim0n Kareng\" 12345678 1 1 COP3530"));
 
 
-  REQUIRE(createCSVFiles());
+//Invalid UFID: not 8 digits
+  REQUIRE_FALSE(compass.ParseCommand("insert \"Simon Kareng\" 1234567 1 1 COP3530"));
 
+  REQUIRE_FALSE(compass.ParseCommand("remove 1234567"));
+//Student does not exist
+  REQUIRE_FALSE(compass.ParseCommand("dropClass 12345678 COP3530"));
+//Invalid UFID: needs to be all integers
+  REQUIRE_FALSE(compass.ParseCommand("replaceClass 1234567E COP3530 CDA3101"));
+
+  //negative edge number
+  REQUIRE_FALSE(compass.ParseCommand("toggleEdgesClosure -1"));
+
+
+//Missing Second location
+  REQUIRE_FALSE(compass.ParseCommand("isConnected 1"));
+
+}
+
+TEST_CASE("Test 2- Edge Cases","[CampusCompass]")
+{
+REQUIRE(createCSVFiles());
 
   CampusCompass compass;
 
-  REQUIRE(compass.ParseCSV("test.edges.csv", "test.classes.csv"));
+  SECTION("Duplicate UFID") {
+    REQUIRE(compass.ParseCommand("insert\"Timothy Kareng\" 12345678 1 1 COP3530"));
 
-  vector<string> studentClasses = {"COP3530"};
+    REQUIRE_FALSE(compass.ParseCommand("insert\"Simon Kareng\" 12345678 1 1 COP3530"));
+  }
 
-  REQUIRE(compass.insert("Simon Kareng", "12345678",1,1,studentClasses)); // also fix me!
+  SECTION()
+
+
 }
-
 
 // TEST_CASE("Test 2", "[tag]") {
 //   // you can also use "sections" to share setup code between tests, for example:

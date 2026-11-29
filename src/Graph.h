@@ -15,6 +15,11 @@ public:
     bool isOpen=true;
 
 };
+struct ShortestPathResult
+{
+    unordered_map<int,int> distances;
+    unordered_map<int,int> previous;
+};
 class Graph {
 private:
  unordered_map<int, vector<Edge>> adjacent; //key is the location ID, while the values are all adjacent roads to that location
@@ -28,7 +33,9 @@ public:
     bool toggleEdge(int id_1, int id_2);
     string checkEdgeStatus(int id_1,int id_2);
     bool isConnected(int id_1, int id_2);
-    unordered_map<int,int>shortestDistances(int start);
+    ShortestPathResult shortestDistances(int start);
+    vector<int> reconstructPath(const ShortestPathResult& paths, int start, int destination);
+    int minimumSpanningTree(const unordered_set<int>& vertices);
 
 
 

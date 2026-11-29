@@ -6,8 +6,10 @@
 #include <iostream>
 #include <vector>
 #include <unordered_map>
+#include <unordered_set>
 #include<cstddef>
 #include <algorithm>
+#include <iomanip>
 
 
 using namespace std;
@@ -32,6 +34,7 @@ private:
     Graph graph;
     unordered_map<string, ClassInfo> classes;
     unordered_map<string, Student> students;
+    int time_to_minutes(const string& time);
 
 
 public:
@@ -48,4 +51,6 @@ public:
     string checkEdgeStatus(int id_1, int id_2);
     bool isConnected(int id_1, int id_2);
     string printShortestEdges(const string& student_id);
+    string printStudentZone(const string& student_id);
+    string verifySchedule(const string& student_id);
 };

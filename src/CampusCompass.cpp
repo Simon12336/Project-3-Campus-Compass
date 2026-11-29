@@ -4,8 +4,8 @@
 
 using namespace std;
 
+
 CampusCompass::CampusCompass() {
-    // initialize your object
 }
 
 bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes_filepath) {
@@ -56,8 +56,14 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
     }
 
     ifstream file2(classes_filepath);
+    if (!file2.is_open())
+    {
+        return false;
+    }
     string line2;
     getline(file2,line2);
+
+
 
     while (getline(file2,line2)) {
 
@@ -76,6 +82,10 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
         int location_id= stoi(sLid);
         string start_time= sStart;
         string end_time= sEnd;
+
+        if (!graph.hasLocation(location_id)) {
+            return false;
+        }
 
         ClassInfo new_class;
         new_class.locationID=location_id;
@@ -367,8 +377,8 @@ string CampusCompass::printShortestEdges(const string &student_id)
         return "";
     }
     auto student_residence= student->second.residentID;
-    auto distances= graph.shortestDistances(student_residence);
-
+    auto paths= graph.shortestDistances(student_residence);
+    auto& distances = paths.distances;
     vector<string> sortedClasses=student->second.classCodes;
     sort(sortedClasses.begin(), sortedClasses.end());
 
@@ -392,11 +402,542 @@ string CampusCompass::printShortestEdges(const string &student_id)
 
 }
 
-bool CampusCompass::ParseCommand(const string &command) {
-    // do whatever regex you need to parse validity
-    // hint: return a boolean for validation when testing. For example:
-    bool is_valid = true; // replace with your actual validity checking
+string CampusCompass::printStudentZone(const string &student_id)
+{
+    auto student=students.find(student_id);
+    if (student==students.end())
+    {
+        return "";
+    }
+    int residence=student->second.residentID;
 
-    return is_valid;
+    ShortestPathResult paths=graph.shortestDistances(residence);
+    unordered_set<int> locationInZone;
+
+    for (size_t i=0; i<student->second.classCodes.size();i++)
+    {
+        int classLocation=classes[student->second.classCodes[i]].locationID;
+        vector<int> path = graph.reconstructPath(paths,residence,classLocation);
+
+        for (int location: path)
+        {
+            locationInZone.insert(location);
+        }
+    }
+    int total_cost=graph.minimumSpanningTree(locationInZone);
+    stringstream output;
+    output << "Student Zone Cost For "
+    << student->second.name << ": "
+    <<total_cost;
+
+    return output.str();
 }
 
+
+
+bool CampusCompass::ParseCommand(const string &command) {
+
+    bool success=false;
+    stringstream ss(command);
+    string command_name;
+    ss>>command_name;
+    if (command_name=="insert") { //-----------------------------INSERT-------------------------
+        string name;
+        string ufid;
+        int residenceid;
+        int class_amount;
+        if (!(ss>>quoted(name)>>ufid>>residenceid>>class_amount))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        if (class_amount<1 || class_amount>6) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        vector<string> class_codes;
+
+        for (int i=0; i<class_amount; i++)
+        {
+            string class_code;
+            if (!(ss>>class_code)) {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+
+            class_codes.push_back(class_code);
+        }
+
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        success=insert(name, ufid,residenceid,class_amount,class_codes);
+
+        if (success==true) {
+            cout<<"successful"<<endl;
+
+        }
+        else
+        {
+            cout<<"unsuccessful"<<endl;
+        }
+        return success;
+    }
+
+    if (command_name=="remove")  //------------------------------------REMOVE
+
+    {
+        string  ufid;
+        if (!(ss>>ufid))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        if (ufid.size()!= 8) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        for (char c:ufid) {
+            if (c<'0'||c>'9')
+            {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+        }
+        string extra;
+        if (ss>>extra) {  //if any text after the ufid, it is false
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        success=remove(ufid);
+
+        if (success==true) {
+            cout<<"successful"<<endl;
+
+        }
+        else {
+            cout<<"unsuccessful"<<endl;
+
+        }
+        return success;
+    }
+
+    if (command_name=="dropClass")//--------------------------------------DROPCLASS
+    {
+        string ufid;
+        string class_code;
+
+        if (!(ss>>ufid>>class_code))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        if (ufid.size()!= 8) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        for (char c:ufid) {
+            if (c<'0'||c>'9')
+            {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+        }
+        string extra;
+        if (ss>>extra) {  //if any text after the ufid, it is false
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+
+        success=dropClass(ufid,class_code);
+
+        if (success==true)
+            cout<<"successful"<<endl;
+        else
+            cout<<"unsuccessful"<<endl;
+
+        return success;
+    }
+
+    if (command_name=="replaceClass")//------------------------------------REPLACE CLASS
+    {
+        string ufid;
+        string class_1;
+        string class_2;
+
+        if (!(ss>>ufid>>class_1>>class_2))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        if (ufid.size()!= 8) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        for (char c:ufid) {
+            if (c<'0'||c>'9')
+            {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+        }
+        string extra;
+        if (ss>>extra) {  //if any text after the ufid, it is false
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        success=replaceClass(ufid,class_1,class_2);
+
+        if (success==true)
+            cout<<"successful"<<endl;
+        else
+            cout<<"unsuccessful"<<endl;
+
+        return success;
+
+    }
+
+    if (command_name=="removeClass") {//-------------------------------REMOVE CLASS
+        string classCode;
+        if (!(ss>>classCode)) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+
+        }
+
+        int successful_number;
+
+        successful_number=removeClass(classCode);
+
+        if (successful_number==-1) {
+            cout<<"unsuccessful"<<endl;
+            success=false;
+
+        }
+
+        if (successful_number>=0) {
+            cout<<successful_number<<endl;
+            success=true;
+        }
+        return success;
+    }
+
+    if (command_name=="toggleEdgesClosure")//-------------------------TOGGLE EDGES CLOSURE
+    {
+        int edge_count;
+
+
+        if (!(ss>>edge_count))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        if (edge_count<0) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        vector<int> locationIDs;
+        for (int i=0;i< edge_count*2;i++)
+        {
+
+            int locationID;
+            if (!(ss>>locationID)) {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+            locationIDs.push_back(locationID);
+
+
+        }
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+
+        }
+        success=toggleEdgesClosure(edge_count, locationIDs);
+
+
+        if (success==true) {
+            cout<<"successful"<<endl;
+
+        }
+        else
+            cout<<"unsuccessful"<<endl;
+
+        return success;
+
+
+    }
+
+    if (command_name=="checkEdgeStatus")//------------------------CHECK EDGE STATUS
+    {
+        int id_1;
+        int id_2;
+
+        if (!(ss>>id_1>>id_2))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        string success_string= checkEdgeStatus(id_1, id_2);
+
+        if (success_string=="open") {
+            cout<<"open"<<endl;
+        }
+        else if (success_string=="closed")
+        {
+            cout<<"closed"<<endl;
+        }
+        else {
+            cout<<"DNE"<<endl;
+        }
+        success=true;
+
+        return success;
+
+    }
+
+    if (command_name=="isConnected") {  //-----------------------------IS CONNECTED
+
+        int id_1;
+        int id_2;
+
+        if (!(ss>>id_1>>id_2))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+
+        }
+        string extra;
+        if ((ss>>extra)) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        success= isConnected(id_1, id_2);
+        if (success==true) {
+            cout<<"successful"<<endl;
+
+        }
+        else
+            cout<<"unsuccessful"<<endl;
+
+        return success;
+
+    }
+
+    if (command_name=="printShortestEdges") //---------------------PRINT SHORTEST EDGE
+    {
+        string ufid;
+
+    if (!(ss>>ufid))
+        {
+            cout<<"unsuccessful"<<endl;
+            return false;
+
+        }
+    if (ufid.size()!=8) {
+        cout<<"unsuccessful"<<endl;
+        return false;
+    }
+        for (char c: ufid) {
+            if (c<'0'|| c>'9') {
+                cout<<"unsuccessful"<<endl;
+                return false;
+            }
+        }
+
+
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+    string success_string= printShortestEdges(ufid);
+
+        if (success_string.empty()) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        cout<<success_string;
+
+        return true;
+
+
+
+
+
+    }
+
+
+    if (command_name=="printStudentZone") { //------------------PRINT STUDENT ZONE
+        string ufid;
+        if (!(ss>>ufid)) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        if (ufid.size()!=8) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        for (char c: ufid) {
+            if (c<'0'||c>'9') {
+                cout<<"unsuccessful"<<endl;
+                return false;
+
+            }
+        }
+
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        string success_string=printStudentZone(ufid);
+
+        if (success_string.empty()) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        cout<<success_string<<endl;
+        return true;
+
+
+
+
+    }
+    if (command_name=="verifySchedule")
+    {
+        string ufid;
+
+        if (!(ss>>ufid)) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        if (ufid.size()!=8) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+        for (char c: ufid) {
+            if (c<'0'||c>'9') {
+                cout<<"unsuccessful"<<endl;
+                return false;
+
+            }
+        }
+
+        string extra;
+        if (ss>>extra) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+        string success_string= verifySchedule(ufid);
+
+        if (success_string.empty()) {
+            cout<<"unsuccessful"<<endl;
+            return false;
+        }
+
+            cout<<success_string;
+            return true;
+    }
+
+
+
+    cout<<"unsuccessful"<<endl;
+    return false;
+}
+
+int CampusCompass::time_to_minutes(const string &time)
+{
+    size_t colon=time.find(':');
+    int hours = stoi(time.substr(0,colon));
+    int minutes= stoi(time.substr(colon+1));
+    return hours*60+ minutes;
+
+}
+string CampusCompass::verifySchedule(const string & student_id)
+{
+    auto student= students.find(student_id);
+
+    if (student== students.end()) {
+        return "";
+    }
+
+    if (student-> second.classCodes.size()<=1) {
+        return "";
+    }
+
+    vector<string> sortedClasses= student->second.classCodes;
+    sort(sortedClasses.begin(),sortedClasses.end(),  //sort classes by time
+        [this](const string& class_1, const string& class_2) {
+            int time_1=time_to_minutes(classes.at(class_1).start_time);
+            int time_2= time_to_minutes(classes.at(class_2).start_time);
+
+            return time_1<time_2;
+        }
+        );
+
+    stringstream output;
+    output<<"Schedule Check for "<<student-> second.name<< ":\n";
+
+    for (size_t i=0; i+1<sortedClasses.size();i++)
+    {
+       const ClassInfo& current = classes.at(sortedClasses[i]);
+       const ClassInfo& next= classes.at(sortedClasses[i+1]);
+
+        int time_gap= time_to_minutes(next.start_time)- time_to_minutes(current.end_time);
+
+        ShortestPathResult path= graph.shortestDistances(current.locationID);
+
+        auto distance= path.distances.find(next.locationID);
+
+        bool reachable=false;
+        if (distance != path.distances.end() && distance->second != numeric_limits<int>::max() )
+        {
+            reachable=true;
+        }
+        else
+            reachable =false;
+
+        if (reachable==true && time_gap>= distance->second)
+        {
+            output<<sortedClasses[i]<<" - "<< sortedClasses[i+1]<<": successful\n";
+        }
+        else {
+            output<< sortedClasses[i]<<" - "<< sortedClasses[i+1]<<": unsuccessful\n";
+        }
+
+    }
+
+
+    return output.str();
+}
