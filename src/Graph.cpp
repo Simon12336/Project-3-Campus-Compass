@@ -46,7 +46,7 @@ bool Graph::toggleEdge(int id_1, int id_2)
 {
     if (locationNames.find(id_1)!=locationNames.end() && locationNames.find(id_2)!=locationNames.end()) //If both locations are found
     {
-        for (Edge& edge: adjacent[id_1])
+        for (Edge& edge: adjacent[id_1])  //reverses Edge status on both sides
         {
             if (edge.to==id_2)
             {
@@ -102,8 +102,6 @@ bool Graph::isConnected(int id_1, int id_2)
         visited_location.insert(id_1);
         while (!location_to_check.empty()) //While locations to check are not empty
         {
-            //parse through the adjacent edges of id_1
-            //push them into visited locations
             int current=location_to_check.front();
             location_to_check.pop();
 
@@ -161,9 +159,9 @@ ShortestPathResult Graph::shortestDistances(int start)
     priority_queue<pair<int,int>,vector<pair<int,int>>,greater<pair<int,int>>> pq;//first pair initializw info, vector is for storing info, and greater is to find pritority
     pq.push({0,start});
 
-    while (!pq.empty())
+    while (!pq.empty()) //go throuhg priority queue
     {
-        auto current =pq.top();
+        auto current =pq.top(); //current is at the top
         pq.pop();
 
         int current_distance= current.first;

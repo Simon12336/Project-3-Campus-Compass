@@ -11,7 +11,7 @@ CampusCompass::CampusCompass() {
 bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes_filepath) {
 
 
-    ifstream file(edges_filepath);
+    ifstream file(edges_filepath);  //Open edges CSV
 
     if (!file.is_open())
     {
@@ -31,7 +31,7 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
 
 
 
-        getline(ss,sid_1,',');
+        getline(ss,sid_1,',');  //read each line and gather data
         getline(ss,sid_2,',');
         getline(ss,sname_1,',');
         getline(ss,sname_2,',');
@@ -46,7 +46,7 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
         int time=stoi(stime);
 
         graph.addLocation(location_1,name_1);
-        graph.addLocation(location_2,name_2);
+        graph.addLocation(location_2,name_2);   //Add information into location maps
 
        if (!graph.addEdge(location_1, location_2,time))
        {
@@ -55,7 +55,7 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
 
     }
 
-    ifstream file2(classes_filepath);
+    ifstream file2(classes_filepath); //Open classes CSV
     if (!file2.is_open())
     {
         return false;
@@ -88,7 +88,7 @@ bool CampusCompass::ParseCSV(const string &edges_filepath, const string &classes
         }
 
         ClassInfo new_class;
-        new_class.locationID=location_id;
+        new_class.locationID=location_id;  //put info into classes map
         new_class.start_time=start_time;
         new_class.end_time=end_time;
 
@@ -190,7 +190,7 @@ bool CampusCompass::insert(const string& name, const string& ufid,int residentID
 }
 bool CampusCompass::remove(const string& student_id)
 {
-    if (students.find(student_id)==students.end())
+    if (students.find(student_id)==students.end())   //if student not found
     {
         return false;
     }
@@ -296,7 +296,7 @@ int CampusCompass::removeClass(const string &class_code) {
 
        auto student =students.begin();
 
-    while (student != students.end())
+    while (student != students.end()) //goes through all the students to check if they are enrolled in the newly deleted class
     {
         Student& curr_student = student->second;
         bool class_removed=false;
@@ -335,13 +335,13 @@ int CampusCompass::removeClass(const string &class_code) {
 
 bool CampusCompass::toggleEdgesClosure(int n, const vector<int> &locationIDs)
 {
-    if (n<0 || locationIDs.size()!= static_cast<size_t>(n) *2)
+    if (n<0 || locationIDs.size()!= static_cast<size_t>(n) *2)  //every edge needs two location ids
         {
     return false;
 
     }
 
-    for (size_t i=0; i<locationIDs.size();i+=2) //id one
+    for (size_t i=0; i<locationIDs.size();i+=2) //skip by two due to iterating over edges
     {
         if (!graph.toggleEdge(locationIDs[i], locationIDs[i+1]))
         {
@@ -371,22 +371,22 @@ bool CampusCompass::isConnected(int id_1, int id_2)
 string CampusCompass::printShortestEdges(const string &student_id)
 {
 
-    auto student = students.find(student_id);
+    auto student = students.find(student_id); //find student
     if (student==students.end())
     {
         return "";
     }
     auto student_residence= student->second.residentID;
-    auto paths= graph.shortestDistances(student_residence);
+    auto paths= graph.shortestDistances(student_residence); //run dijkstras on student residence
     auto& distances = paths.distances;
     vector<string> sortedClasses=student->second.classCodes;
-    sort(sortedClasses.begin(), sortedClasses.end());
+    sort(sortedClasses.begin(), sortedClasses.end());//sort classes alphabetically
 
     stringstream output;
     output << "Time For Shortest Edges: "
     << student->second.name << "\n";
 
-    for (size_t i =0; i<sortedClasses.size(); i++)
+    for (size_t i =0; i<sortedClasses.size(); i++) //loop through every class and print output
     {
         int curr_location_id=classes[sortedClasses[i]].locationID;
         int shortest_time=distances[curr_location_id];
@@ -411,10 +411,10 @@ string CampusCompass::printStudentZone(const string &student_id)
     }
     int residence=student->second.residentID;
 
-    ShortestPathResult paths=graph.shortestDistances(residence);
+    ShortestPathResult paths=graph.shortestDistances(residence);  //run dijkstras on student resident
     unordered_set<int> locationInZone;
 
-    for (size_t i=0; i<student->second.classCodes.size();i++)
+    for (size_t i=0; i<student->second.classCodes.size();i++) //loop throuhg class and find class location, and reconstruct based on dijkstras
     {
         int classLocation=classes[student->second.classCodes[i]].locationID;
         vector<int> path = graph.reconstructPath(paths,residence,classLocation);
@@ -424,7 +424,7 @@ string CampusCompass::printStudentZone(const string &student_id)
             locationInZone.insert(location);
         }
     }
-    int total_cost=graph.minimumSpanningTree(locationInZone);
+    int total_cost=graph.minimumSpanningTree(locationInZone);  //use prims to find the minimum edge cost
     stringstream output;
     output << "Student Zone Cost For "
     << student->second.name << ": "
@@ -879,8 +879,8 @@ bool CampusCompass::ParseCommand(const string &command) {
 int CampusCompass::time_to_minutes(const string &time)
 {
     size_t colon=time.find(':');
-    int hours = stoi(time.substr(0,colon));
-    int minutes= stoi(time.substr(colon+1));
+    int hours = stoi(time.substr(0,colon)); //hours is before the colon
+    int minutes= stoi(time.substr(colon+1));  //minutes is after the colon
     return hours*60+ minutes;
 
 }
@@ -914,14 +914,14 @@ string CampusCompass::verifySchedule(const string & student_id)
        const ClassInfo& current = classes.at(sortedClasses[i]);
        const ClassInfo& next= classes.at(sortedClasses[i+1]);
 
-        int time_gap= time_to_minutes(next.start_time)- time_to_minutes(current.end_time);
+        int time_gap= time_to_minutes(next.start_time)- time_to_minutes(current.end_time); //calculates time to get from one class to another
 
-        ShortestPathResult path= graph.shortestDistances(current.locationID);
+        ShortestPathResult path= graph.shortestDistances(current.locationID); //dijkstra's algorithm to get the shortest time
 
         auto distance= path.distances.find(next.locationID);
 
         bool reachable=false;
-        if (distance != path.distances.end() && distance->second != numeric_limits<int>::max() )
+        if (distance != path.distances.end() && distance->second != numeric_limits<int>::max() ) //if the shortest path is less than avalible time then true
         {
             reachable=true;
         }
